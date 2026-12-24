@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fdfdfd">
+  <meta name="description" content="Miles Zhang — independent developer and designer based in Shanghai. I create, build and think.">
+  <title>Miles Zhang — Selected work</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23fdfdfd'/%3E%3Ctext x='3' y='24' font-size='23' font-family='Arial'%3Em.%3C/text%3E%3C/svg%3E">
+  <link rel="preload" href="../assets/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./site.css">
+  <link rel="stylesheet" href="./art.css">
+  <script src="./site.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#work">Skip to work</a>
+  <div class="site" id="site">
+    <header class="header">
+      <a class="brand" href="#" data-destination="home">Miles Zhang</a>
+      <p class="intro">Independent developer &amp; designer.<br>Based in Shanghai.<br>I create, build and think.</p>
+      <a class="other-link" href="#community" data-destination="community">Community</a>
+      <a class="about-link" href="#about" data-destination="about" aria-haspopup="dialog">About</a>
+      <button class="lang-toggle" type="button" aria-label="Switch to Chinese">中文</button>
+      <button class="menu-link" type="button" aria-haspopup="dialog" aria-controls="menu">Menu</button>
+    </header>
+
+    <main class="stage" id="work" tabindex="-1">
+      <div class="field">
+        <h1 class="wordmark"><span aria-hidden="true">miles z.</span><span class="visually-hidden">Miles Zhang</span></h1>
+        <p class="mobile-intro">Independent developer &amp; designer.<br>Based in Shanghai.<br>I create, build and think.</p>
+        <div class="collage" aria-label="Selected work"></div>
+      </div>
+      <article class="detail" hidden></article>
+      <div class="notes" hidden aria-label="All work gallery"></div>
+    </main>
+
+    <nav class="work-index" aria-label="Work index"></nav>
+    <footer class="footer">
+      <p class="footer-intro">Independent development,<br>design &amp; 0→1 delivery.<br>Based in Shanghai, China.</p>
+      <button class="notes-link" type="button" aria-expanded="false" aria-controls="work">all_work</button>
+      <p class="footer-credit">Miles Zhang<br>Shanghai, China</p>
+    </footer>
+  </div>
+
+  <dialog class="about" id="about" aria-labelledby="about-heading">
+    <button type="button" class="about-close" aria-label="Close About" autofocus>About</button>
+    <div class="about-text">
+      <h2 id="about-heading">I’m Miles Zhang <span lang="zh">（张）</span>.</h2>
+      <p>I’m a designer, architect and independent developer based in Shanghai.</p>
+      <p>This portfolio brings together my products, skills and other work across design, architecture and software.</p>
+    </div>
+    <div class="about-topics" aria-hidden="true">
+      <span>* Design</span><span>* Architecture</span><span>* Independent development</span>
+      <span>* Products</span><span>* Skills</span><span>* Other work</span>
+    </div>
+    <span class="about-symbol" aria-hidden="true">✱</span>
+  </dialog>
+
+  <dialog class="menu" id="menu" aria-label="Menu">
+    <button type="button" class="menu-close" autofocus>Close</button>
+    <nav class="menu-index" aria-label="Work index"></nav>
+  </dialog>
+
+  <template id="cover-about">
+    <div class="art art-about">
+      <div class="fold fold-one"></div><div class="fold fold-two"></div>
+      <div class="fold fold-three"></div><div class="fold fold-four"></div>
+      <div class="fold fold-five"></div><div class="fold fold-six"></div>
+      <div class="fold fold-seven"></div><div class="fold fold-eight"></div>
+      <span class="art-about__caption">MILES ZHANG<br>SHANGHAI, CN<br>31° 14′ N · 121° 28′ E</span>
+      <strong lang="zh">张</strong><span class="art-about__title">MILES Z.</span>
+    </div>
+  </template>
+  <template id="cover-dropit">
+    <div class="art art-dropit">
+      <span class="art-dropit__type">Dropit</span>
+      <div class="art-dropit__mark"><i></i><i></i><i></i></div>
+      <span class="art-dropit__bottom">Dropit<br>Miles Zhang</span>
+    </div>
+  </template>
+  <template id="cover-accuracy">
+    <div class="art art-accuracy">
+      <div class="accuracy-sheet accuracy-sheet--under"></div>
+      <div class="accuracy-sheet">
+        <span>100% Accuracy</span>
+        <div class="accuracy-rules"></div>
+        <div class="accuracy-stamp">100<span>%</span></div>
+        <div class="accuracy-stamp accuracy-stamp--second">Aa</div>
+      </div>
+    </div>
+  </template>
+  <template id="cover-debug">
+    <div class="art art-presentation">
+      <div class="presentation-bar"><i></i><i></i><i></i><span>DebugForPresentation</span></div>
+      <div class="presentation-sidebar"><i></i><i></i><i></i></div>
+      <div class="presentation-slide"><i></i><span>Debug for<br>Presentation</span><b></b></div>
+    </div>
+  </template>
+  <template id="cover-drive">
+    <div class="art art-drive">
+      <div class="drive-sheet drive-sheet--back"></div>
+      <div class="drive-sheet">
+        <span class="drive-title">Drive</span>
+        <div class="drive-track">
+          <i class="drive-bar drive-bar--a"></i>
+          <i class="drive-bar drive-bar--b"></i>
+          <i class="drive-bar drive-bar--c"></i>
+          <i class="drive-bar drive-bar--d"></i>
+        </div>
+        <small>0 → 1 DELIVERY<br>OWNERSHIP<br>EXECUTION</small>
+      </div>
+    </div>
+  </template>
+  <template id="cover-community">
+    <div class="art art-community">
+      <div class="community-card community-card--left">
+        <span>Run<br>Community</span>
+        <div class="community-video"><i></i></div>
+      </div>
+      <div class="community-card community-card--right">
+        <div class="community-grid">
+          <i></i><b></b><i></i><b></b><i></i>
+          <b></b><i></i><b></b><b></b><i></i>
+          <i></i><b></b><b></b><i></i><b></b>
+          <b></b><i></i><i></i><b></b><i></i>
+        </div>
+        <small>VIDEO · FANS · GITHUB</small>
+      </div>
+    </div>
+  </template>
+</body>
+</html>

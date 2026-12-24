@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ArchCode RAG · 滚动动效验证</title>
+<script src="motion.js"></script>
+<style>
+:root{color-scheme:light;--board:#f6f7fa;--nav:#4040fa;--ink:#1d2087;--mist:#c6e2f0;--line:#c6e2f099;--soft:#d7d8ea;--yellow:#ffe48b}
+*{box-sizing:border-box}
+html,body{width:100%;min-height:100%;margin:0}
+#scene{height:285vh;height:285svh}
+#screen{position:sticky;top:0;width:100%;height:100vh;height:100svh;overflow:hidden}
+#screen.is-compact #guide{bottom:24px;padding-left:0}
+@media (prefers-reduced-motion:reduce){#scene{height:100vh;height:100svh}}
+html.is-embedded,html.is-embedded body{height:100%;overflow:hidden}
+.is-embedded #scene,.is-embedded #screen{height:100%;position:relative}
+.is-embedded.hide-card #card{visibility:hidden}
+.is-embedded #card{border-radius:0}
+.is-embedded.hide-card #card{box-shadow:none}
+.is-embedded #veil,.is-embedded #brand,.is-embedded #tools,.is-embedded #guide,
+.is-embedded #new,.is-embedded #zoom,.is-embedded #hand,.is-embedded #halo,.is-embedded #clickPop{visibility:hidden}
+body{background:var(--board);color:var(--ink);font-family:"Microsoft YaHei UI","Microsoft YaHei",sans-serif}
+#stage{visibility:hidden;position:absolute;inset:0 auto auto 0;width:1920px;height:1080px;overflow:hidden;transform-origin:0 0;background:var(--board)}
+#plane,#veil{position:absolute;inset:0}
+#plane{transform-origin:0 0}
+#veil{background:#191c4a15;pointer-events:none}
+.abs{position:absolute}
+.chrome{position:absolute;display:flex;align-items:center;justify-content:center;gap:13px;border:1.5px solid #4040fa65;border-radius:3px;color:var(--nav);background:#f1f2f5;font-size:16px;height:42px;padding:0 13px;white-space:nowrap}
+#brand{left:28px;top:24px}
+#tools{right:27px;top:24px}
+#tools span+span{border-left:1px solid #4040fa42;padding-left:12px}
+#new{left:1558px;top:961px;width:121px;height:48px;background:var(--nav);color:white;box-shadow:4px 4px #4040fa26;transform-origin:center;font-weight:650}
+#new span{font:27px/.9 "Segoe UI",sans-serif}
+#zoom{left:1689px;top:961px;height:48px;width:143px;justify-content:space-between;font:500 17px/1 "Segoe UI",sans-serif}
+.panel{position:absolute;overflow:hidden;color:var(--mist);background:var(--ink);box-shadow:6px 7px #1d208728;border-radius:3px;transform-origin:0 0}
+#card{width:252px;height:252px;padding:14px 12px}
+#number{position:absolute;top:17px;right:12px;min-width:27px;padding:3px 4px;background:var(--mist);color:var(--ink);text-align:center;font:600 12px/1.08 "Segoe UI",sans-serif}
+#question{width:192px;min-height:57px;margin:0;font-size:20px;line-height:1.16;font-weight:560;letter-spacing:-.04em;overflow-wrap:anywhere}
+#placeholder{font-weight:450;color:#c6e2f0a4}
+#caret{width:1.8px;height:.96em;vertical-align:-.08em;background:var(--mist)}
+#rule{height:1px;background:var(--line);margin-top:8px}
+#cover{grid-template-columns:55px 1fr;gap:10px;padding-top:10px;font-size:10.4px;line-height:1.44}
+#cover .standard{font:490 15px/.92 "Segoe UI",sans-serif;letter-spacing:-.035em}
+#cardFoot{position:absolute;left:12px;right:12px;bottom:10px;display:flex;align-items:center;justify-content:space-between;min-height:33px;padding:5px 0;border-block:1px solid var(--line);font-size:11px;line-height:1.15}
+#send{display:grid;place-items:center;width:36px;height:23px;border:1px solid #c6e2f087;border-radius:2px;transform-origin:center}
+#counts{text-align:right}
+#answer{width:578px;height:718px}
+#pending,#done{position:absolute;inset:0;padding:20px 21px}
+#pendingHead,.answerHead{display:flex;justify-content:space-between;align-items:flex-start;gap:11px;font-size:19px;font-weight:650;line-height:1.38}
+#pendingHead{padding-bottom:12px;border-bottom:1px solid #c6e2f070}
+.close{font:400 22px/1 "Segoe UI",sans-serif;color:#c6e2f0c0}
+.pendingLine{display:flex;align-items:center;gap:11px;margin-top:19px;font-size:16px}
+#dots{display:flex;gap:4px;margin-left:2px}
+.dot{width:5px;height:5px;border-radius:50%;background:var(--mist)}
+#rail{height:1px;margin-top:15px;background:#c6e2f045;overflow:hidden}
+#railFill{height:100%;width:100%;background:var(--mist);transform-origin:0 50%}
+.answerHead h2{font:inherit;margin:0}
+.summary{display:flex;align-items:flex-start;gap:10px;margin-top:15px;padding:9px 8px;background:#c6e2f014;font-size:14px;line-height:1.5}
+.summary b{padding:0 4px;background:var(--mist);color:var(--ink);font-family:"Segoe UI",sans-serif}
+.point{display:grid;grid-template-columns:134px 1fr;gap:14px;margin-top:17px;padding-top:16px;border-top:1px solid var(--line);font-size:14.5px;line-height:1.58}
+.point-title b{display:block;font:680 25px/1 "Segoe UI",sans-serif;margin-bottom:3px}
+#sources{display:flex;gap:5px;margin-top:11px;white-space:nowrap;font:600 10.7px/1 "Cascadia Mono","Microsoft YaHei UI",monospace}
+.chip{display:inline-flex;align-items:center;justify-content:center;height:27px;padding:0 5px;border:1px solid #c6e2f077;border-radius:2px}
+#cite{min-width:173px;transform-origin:center}
+#follow{position:absolute;bottom:0;left:0;right:0;border-top:1px solid #c6e2f073;padding:13px 21px;text-align:right;font-size:13px}
+#source{width:578px;height:718px}
+#sourceHead{height:43px;padding:0 12px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #c6e2f070;font-size:13px}
+#toolsPdf{display:flex;align-items:center;gap:10px}
+#original{border:1px solid #c6e2f07d;padding:5px 7px;border-radius:2px}
+#paper{position:absolute;inset:43px 1px 1px;overflow:hidden;background:white}
+#paper img{position:absolute;top:-75px;left:-49px;width:684px;height:auto;display:block}
+.marker{position:absolute;transform-origin:left;mix-blend-mode:multiply;background:var(--yellow);height:18px}
+#rowMark{left:95px;top:121px;width:177px;opacity:.76}
+#valueMark{left:420px;top:121px;width:37px;opacity:.91}
+#halo{border:1.8px solid #5a60e8;box-shadow:0 0 12px #5359cb50;border-radius:7px;pointer-events:none;transform-origin:center}
+#halo.on-paper{border-color:#c6e2f0;box-shadow:0 0 13px #c6e2f080}
+#clickPop{width:36px;height:36px;border:1.5px solid #7e84ef;border-radius:50%;pointer-events:none;transform-origin:center}
+#hand{width:31px;height:37px;pointer-events:none;filter:drop-shadow(0 1px 2px #1d208755);transform-origin:4px 2px}
+#hand svg{display:block}
+#guide{position:absolute;inset:auto 0 30px;display:flex;justify-content:center;padding-left:604px;pointer-events:none}
+#guideText{padding:10px 17px;border-radius:2px;background:var(--ink);color:var(--mist);font-size:25px;font-weight:640;letter-spacing:.015em;box-shadow:4px 4px #1d208722}
+
+</style>
+</head>
+<body>
+<main id="scene" aria-label="从新提问到核对 PDF 原页">
+<div id="screen">
+<div id="stage">
+<div id="plane">
+  <div id="brand" class="chrome">▤　宣传片演示　⌄　＋</div>
+  <div id="tools" class="chrome"><span>规范库（3）</span><span>模型设置</span><span>调试端</span></div>
+  <div id="new" class="chrome"><span>＋</span>新提问</div>
+  <div id="zoom" class="chrome"><span>−</span><span>100%</span><span>＋</span></div>
+  <div id="veil"></div>
+  <section id="card" class="panel" aria-label="提问卡">
+    <span id="number">01</span><p id="question"><span id="placeholder">输入工程问题</span><span id="typed"></span><span id="caret"></span></p><div id="rule"></div>
+    <div id="cover"><span class="standard">HZ-GH<br>2026</span><span>单一性质城镇住宅用地属于该用途的建筑功能比例应不低于90%</span></div>
+    <footer id="cardFoot"><span id="footLabel">关闭</span><span id="send">解答</span><span id="counts">1 本规范 · 2 条<br>P.3</span></footer>
+  </section>
+  <section id="answer" class="panel" aria-label="解答">
+    <div id="pending">
+      <header id="pendingHead"><span>正在解答</span><span class="close">×</span></header>
+      <div class="pendingLine"><span id="stepText">理解问题与检索范围</span><span id="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span></div>
+      <div id="rail"><div id="railFill"></div></div>
+    </div>
+    <div id="done">
+      <header class="answerHead"><h2>表（2-1）明确城镇住宅用地建筑功能比例要求为90%</h2><span class="close">×</span></header>
+      <div id="summary" class="summary"><b>A.</b><span>单一性质城镇住宅用地属于该用途的建筑功能比例应不低于90%</span></div>
+      <div id="point" class="point">
+        <span class="point-title"><b>A.</b>住宅用地比例90%</span>
+        <div>单一性质的城镇住宅用地（0701），属于该特定用途的建筑功能比例应不低于表（2-1）规定的90%。
+          <div id="sources"><span class="chip">HZ-GH-2026 #第2项-2 P.3 ↗</span><span class="chip" id="cite">HZ-GH-2026 #表(2-1) P.4 ↗</span></div>
+        </div>
+      </div>
+      <footer id="follow">由此继续追问 →</footer>
+    </div>
+  </section>
+  <section id="source" class="panel" aria-label="源规范">
+    <header id="sourceHead"><b>PDF 原页　P.4</b><div id="toolsPdf"><span>↗ 放大</span><span id="original">查看原文/附表</span><span class="close">×</span></div></header>
+    <div id="paper"><img src="hangzhou-pdf-p4.png" alt="杭州市城市规划管理技术规定 PDF 第 4 页，表（2-1）">
+      <span id="rowMark" class="marker"></span><span id="valueMark" class="marker"></span>
+    </div>
+  </section>
+  <div id="halo" class="abs"></div><div id="clickPop" class="abs"></div>
+  <div id="hand" class="abs" aria-hidden="true"><svg viewBox="0 0 31 37"><path d="M4 2v29l7-7 5 10 5-3-5-9 10-1z" fill="#fff" stroke="#17194a" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+</div>
+<div id="guide"><span id="guideText">PDF 第 4 页 · 城镇住宅用地 · 90%</span></div>
+</div>
+</div>
+</main>
+<script>
+const element = id => document.getElementById(id);
+const E = Object.fromEntries(Array.from(document.querySelectorAll("[id]"),el=>[el.id,el]));
+const W=1920,H=1080,duration=13.8;
+const embedded=new URLSearchParams(location.search).has("embed");
+if(embedded) document.documentElement.classList.add("is-embedded");
+const {clamp,lerp,ease}=OM;
+const click1=.98, click2=4.22, click3=8.62;
+const events = [
+  {t:click1, id:"new", type:"click"}, {t:click2,id:"send",type:"click"}, {t:click3,id:"cite",type:"click"}
+];
+const draft={x:834,y:414,w:252,h:252};
+const coverA={x:535,y:673,w:252,h:252};
+const coverB={x:245,y:673,w:252,h:252};
+const answerA={x:807,y:207,w:578,h:718};
+const answerB={x:517,y:207,w:578,h:718};
+const pdf={x:1115,y:207,w:578,h:718};
+const cameraKeys=[
+ {t:0,x:961,y:548,zoom:1.00},{t:.38,x:988,y:562,zoom:1.02},
+ {t:1.03,x:1043,y:577,zoom:1.08,curve:ease.sineInOut},
+ {t:1.83,x:958,y:539,zoom:1.88,curve:ease.cubicInOut},
+ {t:3.64,x:958,y:542,zoom:1.88,curve:ease.sineInOut},
+ {t:4.25,x:970,y:547,zoom:1.82},
+ {t:5.25,x:945,y:560,zoom:1.04,curve:ease.cubicInOut},
+ {t:6.52,x:945,y:560,zoom:1.04},
+ {t:7.25,x:947,y:524,zoom:1.12,curve:ease.cubicInOut},
+ {t:8.61,x:974,y:514,zoom:1.13},
+ {t:9.53,x:970,y:563,zoom:1.00,curve:ease.cubicInOut},
+ {t:10.06,x:970,y:563,zoom:1.00},
+ {t:11.02,x:1060,y:539,zoom:1.14,curve:ease.cubicInOut}
+];
+const compactKeys=[
+ {t:0,x:1698,y:858,zoom:.95},
+ {t:.98,x:1638,y:908,zoom:1.12,curve:ease.cubicInOut},
+ {t:1.84,x:958,y:530,zoom:1.52,curve:ease.cubicInOut},
+ {t:3.60,x:958,y:530,zoom:1.52},
+ {t:4.30,x:981,y:557,zoom:1.43},
+ {t:5.37,x:1062,y:474,zoom:1.04,curve:ease.cubicInOut},
+ {t:6.54,x:1062,y:474,zoom:1.04},
+ {t:7.33,x:1097,y:431,zoom:1.11,curve:ease.cubicInOut},
+ {t:8.64,x:1111,y:431,zoom:1.11},
+ {t:9.66,x:1402,y:505,zoom:1.04,curve:ease.cubicInOut},
+ {t:10.08,x:1402,y:505,zoom:1.04},
+ {t:11.02,x:1402,y:484,zoom:1.15,curve:ease.cubicInOut}
+];
+const words=Array.from("表（2-1）里，城镇住宅用地的建筑功能比例是多少？");
+const dotElements=Array.from(E.dots.children);
+let metrics;
+const scaleFor = (t,start,end,curve=ease.sineInOut)=>curve(clamp((t-start)/(end-start),0,1));
+const visible=(el,on,kind="block")=>{el.style.display=on?kind:"none"};
+function locate(el,ancestor){
+  let x=0,y=0, node=el;
+  while(node&&node!==ancestor){x+=node.offsetLeft;y+=node.offsetTop;node=node.offsetParent}
+  return {x,y,w:el.offsetWidth,h:el.offsetHeight};
+}
+function relative(rect, origin) {return {...rect,x:rect.x+origin.x,y:rect.y+origin.y}}
+function asPoint(rect) {return {x:rect.x+rect.w/2,y:rect.y+rect.h/2}}
+function writeBox(el,b){Object.assign(el.style,{left:b.x+"px",top:b.y+"px",width:b.w+"px",height:b.h+"px"})}
+function pose(el,x,y,s=1){el.style.transform="translate("+x+"px,"+y+"px) scale("+s+")"}
+function holdSpring(t,start,amplitude){
+  const time=t-start;
+  return time>0&&time<.55 ? amplitude*Math.sin(time*21)*Math.exp(-time*11) : 0;
+}
+function route(t, compact=false){
+  const opening=OM.morphRect(t,1.06,1.70,{x:946,y:524,w:28,h:28},draft,{curve:ease.cubicInOut});
+  const retreat=OM.morphRect(t,4.32,5.18,draft,coverA,{curve:ease.cubicInOut});
+  const push=scaleFor(t,8.75,9.58,ease.cubicInOut);
+  const card=t<4.32?opening:{...retreat,x:retreat.x-(answerA.x-answerB.x)*push};
+  const answer={...answerA,x:lerp(answerA.x,answerB.x,push)};
+  return {card,answer,cam:OM.camera(t,compact?compactKeys:cameraKeys)};
+}
+function revealFrom(el, origin, frame, k) {
+  const x=clamp(origin.x-frame.x,0,frame.w);
+  const y=clamp(origin.y-frame.y,0,frame.h);
+  const r=(1-k)*Math.max(0,frame.w-x-10);
+  const l=(1-k)*Math.max(0,x-10);
+  const top=(1-k)*Math.max(0,y-9);
+  const bottom=(1-k)*Math.max(0,frame.h-y-9);
+  el.style.clipPath=k<.999?"inset("+top+"px "+r+"px "+bottom+"px "+l+"px round 3px)":"none";
+}
+function handKeys(){
+  const a=asPoint(metrics.new), b=asPoint(relative(metrics.send,draft)), c=asPoint(relative(metrics.cite,answerA));
+  return [
+    {t:0,x:1840,y:842},{t:.25,x:1775,y:907},{t:.71,x:1671,y:958},{t:click1,...a},{t:1.13,...a},
+    {t:1.73,x:1146,y:650},{t:2.05,x:1044,y:550},{t:3.51,x:1135,y:584},{t:3.85,x:1111,y:611},
+    {t:click2,...b},{t:4.38,...b},{t:5.0,x:1034,y:584},{t:5.35,x:1305,y:571},{t:7.4,x:1305,y:571},
+    {t:7.76,x:1299,y:548},{t:8.21,x:c.x+61,y:c.y+24},{t:click3,...c},{t:8.76,...c},
+    {t:9.36,x:1172,y:390},{t:9.82,x:1271,y:409},{t:10.36,x:1435,y:398},{t:10.78,x:1594,y:410},{t:11.4,x:1646,y:415}
+  ];
+}
+function supportFocus(t,id,rect,onPaper){
+  const event=events.find(e=>e.id===id);
+  const up=scaleFor(t,event.t-.45,event.t-.14);
+  const down=1-scaleFor(t,event.t+.15,event.t+.44);
+  const alpha=up*down;
+  if(alpha<.001)return false;
+  visible(E.halo,true);
+  E.halo.classList.toggle("on-paper",onPaper);
+  writeBox(E.halo,{x:rect.x-5,y:rect.y-5,w:rect.w+10,h:rect.h+10});
+  E.halo.style.opacity=alpha;
+  E.halo.style.transform="scale("+(1.04-.04*up)+")";
+  return true;
+}
+function draw(t) {
+  const width=E.screen.clientWidth;
+  const height=E.screen.clientHeight;
+  const compact=width/height<1.1;
+  const viewWidth=compact?690:W;
+  const vp=embedded?Math.min(width/1520,height/800):Math.min(width/viewWidth,height/H);
+  E.screen.classList.toggle("is-compact",compact);
+  const stageX=embedded?(width-1520*vp)/2-210*vp:(width-W*vp)/2;
+  const stageY=embedded?height-955*vp:(height-H*vp)/2;
+  E.stage.style.transform="translate("+stageX+"px,"+stageY+"px) scale("+vp+")";
+  const s=route(t,compact);
+  if(embedded){
+    const size=lerp(390,coverB.w,scaleFor(t,4.32,5.18,ease.cubicInOut));
+    s.card={...coverB,y:coverB.y+coverB.h-size,w:size,h:size};
+    s.answer=answerB;
+  }
+  E.plane.style.transform=embedded?"none":"matrix("+OM.view(s.cam).join(",")+")";
+  E.veil.style.opacity=String(.8*scaleFor(t,1.06,1.77));
+  E.new.style.transform="scale("+OM.press(t,click1,{depth:.09,decay:12,omega:32}).s+")";
+
+  const cardScale=s.card.w/draft.w;
+  pose(E.card,s.card.x,s.card.y,cardScale+(embedded?0:holdSpring(t,1.68,.045)));
+  visible(E.card,t>=1.06);
+  const count=words.filter((_,i)=>t>=1.86+i*.065+(i>6?.095:0)+(i>14?.12:0)).length;
+  E.typed.textContent=words.slice(0,count).join("");
+  visible(E.placeholder,count===0,"inline");
+  visible(E.caret,t>=1.56&&t<4.32,"inline-block");
+  E.caret.style.opacity=count>0&&count<words.length?1:(Math.floor(t*3)%2===0?.98:.22);
+  visible(E.cover,t>=6.6,"grid");
+  E.cover.style.opacity=scaleFor(t,6.60,7.12);
+  E.footLabel.innerHTML=t<4.32?"关闭":t>=6.60?"依据<br>原页":"";
+  visible(E.send,t<4.4,"grid");
+  E.send.style.transform="scale("+OM.press(t,click2,{depth:.15,decay:13,omega:33}).s+")";
+  E.send.style.background=count===words.length?"var(--mist)":"transparent";
+  E.send.style.color=count===words.length?"var(--ink)":"var(--mist)";
+  visible(E.counts,t>=6.60,"block");
+
+  visible(E.answer,t>=4.54);
+  const answerK=scaleFor(t,4.54,5.22,ease.cubicInOut);
+  const slide=17*(1-answerK);
+  pose(E.answer,s.answer.x-slide,s.answer.y);
+  revealFrom(E.answer,{x:s.answer.x+14,y:759},s.answer,answerK);
+  const pendingOp=scaleFor(t,4.76,5.24)*(1-scaleFor(t,6.48,6.76));
+  const doneOp=scaleFor(t,6.57,7.03,ease.cubicInOut);
+  visible(E.pending,pendingOp>.001);
+  E.pending.style.opacity=pendingOp;
+  E.stepText.textContent=t<5.22?"理解问题与检索范围":t<5.78?"语义精排锁定核心条文":"正在归纳结论";
+  E.railFill.style.transform="scaleX("+lerp(.04,1,scaleFor(t,4.86,6.62))+")";
+  dotElements.forEach((dot,i)=>{
+    const n=.5+.5*Math.sin((t-4.72)*8-i*.85);
+    dot.style.transform="translateY("+(-3*n)+"px)";
+    dot.style.opacity=.34+.66*n;
+  });
+  visible(E.done,doneOp>.0001);
+  E.done.style.opacity=doneOp;
+  E.done.style.transform="translateY("+10*(1-doneOp)+"px)";
+  const detailOp=scaleFor(t,6.81,7.30);
+  E.point.style.opacity=detailOp;
+  E.point.style.transform="translateY("+7*(1-detailOp)+"px)";
+  E.cite.style.transform="scale("+OM.press(t,click3,{depth:.13,decay:11,omega:29}).s+")";
+  E.cite.style.color=t>=click3?"var(--ink)":"var(--mist)";
+  E.cite.style.background=t>=click3?"var(--mist)":"transparent";
+
+  const srcK=scaleFor(t,8.73,9.64,ease.cubicInOut);
+  const from=asPoint(relative(metrics.cite,embedded?answerB:answerA));
+  const activeSource={...pdf,x:lerp(from.x-17,pdf.x,srcK),y:lerp(from.y-20,pdf.y,srcK)};
+  visible(E.source,t>=8.73);
+  pose(E.source,activeSource.x,activeSource.y);
+  revealFrom(E.source,{x:activeSource.x+17,y:activeSource.y+23},activeSource,srcK);
+  E.paper.style.opacity=scaleFor(t,8.91,9.49);
+  E.rowMark.style.transform="scaleX("+scaleFor(t,10.50,10.89,ease.cubicInOut)+")";
+  E.valueMark.style.transform="scaleX("+scaleFor(t,10.82,11.07,ease.cubicInOut)+")";
+
+  visible(E.halo,false);
+  supportFocus(t,"new",metrics.new,false)||
+    supportFocus(t,"send",relative(metrics.send,s.card),true)||
+    supportFocus(t,"cite",relative(metrics.cite,s.answer),true);
+  const knots=metrics.hand;
+  const hand=OM.cursor(t,knots,events.map(e=>e.t),{down:.82,hold:.105});
+  const handAlpha=1-scaleFor(t,1.57,1.85)+scaleFor(t,3.45,3.81)-scaleFor(t,4.92,5.44)
+      +scaleFor(t,7.38,7.72)-scaleFor(t,10.38,10.85);
+  visible(E.hand,handAlpha>.003);
+  E.hand.style.opacity=clamp(handAlpha);
+  pose(E.hand,hand.x-4,hand.y-2,hand.s);
+  const flash=events.find(e=>t>=e.t&&t<e.t+.38);
+  visible(E.clickPop,!!flash);
+  if(flash){
+    const pos=OM.cursor(flash.t,knots,[]);
+    const k=scaleFor(t,flash.t,flash.t+.38,ease.expoOut);
+    pose(E.clickPop,pos.x-18,pos.y-18,.38+k*.85);
+    E.clickPop.style.opacity=(1-k)*.74;
+  }
+
+  const guideOp=scaleFor(t,11.15,11.6);
+  visible(E.guide,guideOp>.001,"flex");
+  E.guide.style.opacity=guideOp;
+  E.guide.style.transform="translateY("+12*(1-guideOp)+"px)";
+}
+window.__meta={dur:duration,w:W,h:H,fps:30,read:[[11.65,13.77]]};
+window.__events=()=>events;
+window.__ready=Promise.all([document.fonts.ready,E.paper.querySelector("img").decode()]).then(()=>{
+  E.counts.style.display="none";
+  metrics={new:locate(E.new,E.plane),send:locate(E.send,E.card),cite:locate(E.cite,E.answer)};
+  metrics.hand=handKeys();
+});
+window.__seek=async t=>{await window.__ready;draw(clamp(t,0,duration));return true};
+window.__motion=(a,b)=>{
+  if(a>=11.65)return 0;
+  const one=route(a),two=route(b);
+  const cardMove=Math.hypot(one.card.x-two.card.x,one.card.y-two.card.y,one.card.w-two.card.w);
+  const cameraMove=OM.screenTravel(one.cam,two.cam,route((a+b)/2).cam);
+  return Math.max(10,cardMove*two.cam.zoom,cameraMove);
+};
+// The document remains the scroll surface. Only the displayed animation time changes.
+const scrollTimeline=[
+  [0,0],[.075,.98],[.16,1.86],[.31,3.62],[.385,4.22],[.50,5.74],
+  [.60,7.30],[.685,8.62],[.80,9.78],[.91,11.19],[1,13.8]
+];
+const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
+function sample(progress){
+  const next=scrollTimeline.findIndex(([stop])=>stop>=progress);
+  if(next<=0) return 0;
+  const [a,t0]=scrollTimeline[next-1], [b,t1]=scrollTimeline[next];
+  return lerp(t0,t1,(progress-a)/(b-a));
+}
+let queued=false;
+function update(){
+  queued=false;
+  const distance=E.scene.clientHeight-E.screen.clientHeight;
+  const offset=-E.scene.getBoundingClientRect().top;
+  const progress=distance>0?clamp(offset/distance,0,1):1;
+  const time=reducedMotion.matches?duration:sample(progress);
+  window.__seek(time);
+  E.stage.dataset.progress=progress.toFixed(4);
+  E.stage.dataset.time=time.toFixed(3);
+}
+function schedule(){
+  if(queued)return;
+  queued=true;
+  requestAnimationFrame(update);
+}
+window.__ready.then(()=>{
+  if(embedded){
+    const startTime=1.70;
+    const root=document.documentElement;
+    window.portfolioDemo={
+      openingBox(){
+        draw(startTime);
+        const box=E.card.getBoundingClientRect();
+        const color=getComputedStyle(E.card).backgroundColor.match(/\d+/g).slice(0,3).map(Number);
+        return {left:box.left,top:box.top,width:box.width,height:box.height,color};
+      },
+      render(t,hideCard=false){
+        draw(t);
+        root.classList.toggle("hide-card",hideCard);
+        E.stage.dataset.time=t.toFixed(3);
+      },
+    };
+    window.portfolioDemo.render(startTime,true);
+    E.stage.style.visibility="visible";
+    return;
+  }
+  update();
+  E.stage.style.visibility="visible";
+  window.addEventListener("scroll",schedule,{passive:true});
+  window.addEventListener("resize",schedule,{passive:true});
+  reducedMotion.addEventListener("change",schedule);
+});
+</script>
+</body>
+</html>

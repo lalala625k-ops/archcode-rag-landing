@@ -1,0 +1,990 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#040406" />
+  <meta
+    name="description"
+    content="ArchCode RAG — 面向建筑与城乡规划规范的本地高精度入库、白名单检索与图形化记忆树溯源问答系统。99.24% PDF 入库准确率，94.3% 专项评测 Recall@10。"
+  />
+  <title>ArchCode RAG — 建筑与城乡规划规范高精度溯源系统</title>
+  <link
+    rel="icon"
+    href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2028%2028'%3E%3Crect%20width='28'%20height='28'%20fill='%23040406'/%3E%3Cpath%20d='M14%206v6m0%200H8v8m6-8h6v8'%20stroke='white'%20stroke-width='2.2'%20stroke-linecap='round'%20fill='none'/%3E%3C/svg%3E"
+  />
+  <link rel="preconnect" href="https://use.typekit.net" crossorigin />
+  <link rel="stylesheet" href="https://use.typekit.net/tcb4uyw.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@300;400;500;600&display=swap"
+  />
+  <link rel="preload" href="../assets/inter-tight-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="./styles.css?v=20261221o" />
+  <link rel="stylesheet" href="./unkey.css?v=20261223u7" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳至主要内容</a>
+
+  <!-- 0. Unkey Split White-Block Sticky Header -->
+  <header class="site-header" id="site-header">
+    <div class="container site-header__inner">
+      <div class="uk-header-main">
+        <a class="brand" href="#top" aria-label="ArchCode RAG 首页">
+          <span class="brand__mark" aria-hidden="true">
+            <svg width="15" height="15" viewBox="0 0 18 18" fill="none">
+              <path d="M9 3.5V9M9 9H3.5V14.5M9 9H14.5V14.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" />
+              <circle cx="9" cy="3.5" r="1.5" fill="currentColor" />
+            </svg>
+          </span>
+          <span>ArchCode RAG</span>
+        </a>
+
+        <nav class="site-nav" aria-label="主导航">
+          <ul class="site-nav__list">
+            <li><a class="site-nav__link" href="#ingest">开发流程</a></li>
+            <li>
+              <button type="button" class="site-nav__link" data-open-dialog="contact-dialog">
+                关于我
+              </button>
+            </li>
+          </ul>
+        </nav>
+      </div>
+
+      <a
+        class="uk-header-github"
+        href="https://github.com/lalala625k-ops"
+        target="_blank"
+        rel="noopener"
+        aria-label="GitHub"
+      >
+        GitHub
+      </a>
+
+      <span class="uk-header-spacer" aria-hidden="true"></span>
+
+      <div class="uk-header-actions">
+        <button type="button" class="uk-hdr-btn uk-hdr-btn--outline" data-open-dialog="contact-dialog">
+          Contact
+        </button>
+        <button type="button" class="uk-hdr-btn uk-hdr-btn--solid" data-open-dialog="demo-dialog">
+          交互演示
+        </button>
+      </div>
+
+      <button
+        type="button"
+        class="nav-mobile-toggle"
+        id="mobile-menu-btn"
+        aria-label="打开导航菜单"
+        aria-haspopup="dialog"
+      >
+        <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <path d="M2.5 5h13M2.5 9h13M2.5 13h13" stroke="currentColor" stroke-width="1.6" stroke-linecap="square" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- ====================================================================
+         第 1 屏：Hero 首屏 (1:1 Full-Bleed 100vh Unkey Animated Multi-Scene Background Reel)
+         ==================================================================== -->
+    <section class="hero uk-hero-fullbleed" id="top" aria-labelledby="hero-heading">
+      <!-- Edge-to-Edge 100vw x 100vh Multi-Scene ArchCode RAG Architectural Film-Grain Canvas -->
+      <div class="uk-hero-bg" aria-hidden="true">
+        <canvas class="uk-hero-reel-canvas" id="hero-reel-canvas"></canvas>
+        <div class="uk-hero-scrim"></div>
+      </div>
+
+      <!-- Discreet Unkey-Style Scene Switcher + WCAG Pause Control (4 ArchCode RAG Keywords) -->
+      <div class="uk-hero-controls" role="group" aria-label="首屏背景动画场景切换">
+        <button type="button" class="uk-reel-btn is-active" data-hero-scene="0">01 剥离净页</button>
+        <button type="button" class="uk-reel-btn" data-hero-scene="1">02 多跳召回</button>
+        <button type="button" class="uk-reel-btn" data-hero-scene="2">03 脉络记忆</button>
+        <button type="button" class="uk-reel-btn" data-hero-scene="3">04 回源锚定</button>
+        <button type="button" class="uk-reel-btn uk-reel-btn--pause" id="uk-hero-pause-btn" aria-label="暂停首屏背景动画">❚❚</button>
+      </div>
+
+      <div class="container uk-hero-foreground">
+        <div class="hero__split uk-hero-bottom-split">
+          <div class="hero__left">
+            <h1 class="hero__title" id="hero-heading">
+              针对建筑规范查询，<br />将 Recall@10 推向 95%。
+            </h1>
+            <p class="hero__lead">
+              集高精度 PDF 入库、高召回检索、项目记忆库与原文精确对照于一体，让建筑规范查询不再依赖人工通篇审查。
+            </p>
+          </div>
+
+          <div class="hero__right">
+            <div class="hero__actions">
+              <button type="button" class="btn btn--primary" data-open-dialog="demo-dialog">
+                体验交互演示
+              </button>
+              <a class="btn btn--secondary" href="#ingest">查看实现链路</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Exact Unkey Bottom Monochrome Tech/Standard Strip -->
+        <ul class="uk-hero-logos mono" aria-label="核心规范与本地引擎栈">
+          <li>GB 50016</li>
+          <li>PaddleOCR-VL</li>
+          <li>Docling GPU</li>
+          <li>SQLite FTS5</li>
+          <li>bge-reranker-v2-m3</li>
+          <li>Windows DPAPI</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Exact Unkey "BUILT FOR PRODUCTION" 3-Column Hairline Proof Bar -->
+    <section class="uk-proof-strip uk-reveal" aria-label="核心实测指标">
+      <div class="container">
+        <div class="uk-proof-grid">
+          <div class="uk-proof-label">
+            <span class="uk-badge uk-badge--bare">
+              <span class="uk-badge__led" aria-hidden="true"></span>
+              <span>VERIFIED METRICS</span>
+            </span>
+          </div>
+          <div class="uk-proof-col">
+            <div class="uk-proof-val mono">99.24%</div>
+            <h3>PDF 入库准确率</h3>
+            <p>在 PaddleOCR 基础上强化多轮表格复读与建筑规范专项质检闸门，从源头杜绝残表漏注。</p>
+          </div>
+          <div class="uk-proof-col">
+            <div class="uk-proof-val mono">94.67%</div>
+            <h3>Recall@10 召回率</h3>
+            <p>跑通「多路径大量召回 + JEV 判断 + 高分子项重扩」三轮迭代通路，白名单越界率 0.0%。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         第 2 屏：问题发现 (1:1 Unkey "Replace a fragmented stack" + Acid-Lime Highlighter + 4-Col Grid)
+         ==================================================================== -->
+    <section class="section section--problem uk-reveal" id="problem" aria-labelledby="problem-heading">
+      <div class="container">
+        <div class="problem-layout">
+          <div class="problem-lead">
+            <h2 class="problem-title" id="problem-heading">
+              现有 RAG 最高只有 <span class="mono problem-num">79%</span> 召回率，<br />建筑规范查询容错率为零，<br /><mark class="uk-lime-mark">实际落地未节省任何人工成本。</mark>
+            </h2>
+            <p class="problem-desc">
+              漏掉一条表底例外注释、少查一条强制性条文，就可能直接引发返工。只要召回率停在 79%，仍需人工对规范通篇审查，通用方案无法真正落地。
+            </p>
+          </div>
+
+          <div class="failure-grid" aria-label="通用 RAG 在建筑规范中的四类失效现场">
+            <article class="failure-card">
+              <span class="failure-card__meta">Watermark &amp; Tables</span>
+              <h3>水印扫描与跨页大表毁损</h3>
+              <p>住建部扫描国标带斜向水印，复杂耐火极限表跨页续排、合并单元格密集，通用解析丢表头、粘连小数、截断表底“注：1、2”。</p>
+            </article>
+            <article class="failure-card">
+              <span class="failure-card__meta">Colloquial Lexicon</span>
+              <h3>工程口语与法言法语断层</h3>
+              <p>设计师按现场习惯问“大雕塑当店招”“住宅暗卫不开窗”，规范原文写的是“实物造型广告”“通风开口/外窗”，常规检索大面积漏召回。</p>
+            </article>
+            <article class="failure-card">
+              <span class="failure-card__meta">Multi-Hop Clauses</span>
+              <h3>跨章引用与前置术语缺失</h3>
+              <p>核心结论往往依赖第 2 章术语定性、同节次条放宽条件或附录计算口径，单跳检索只捞回半截依据，导致定性失准。</p>
+            </article>
+            <article class="failure-card">
+              <span class="failure-card__meta">Hallucination &amp; Scope</span>
+              <h3>幻觉缩写与规范范围串味</h3>
+              <p>大模型擅自把“严禁 / 必须 / 不宜”改写为模糊摘要，或将外地规定、已废止旧规、其他业态条款混入当前项目回答。</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="uk-hatch-band" aria-hidden="true"></div>
+
+    <!-- ====================================================================
+         第 3 屏：方案设计 (1:1 Unkey "COMPUTE" Pattern: Two-Tone H2 + White-Active Mono Tabs + Split Cobalt Showcase)
+         ==================================================================== -->
+    <section class="section uk-reveal" id="solution" aria-labelledby="solution-heading">
+      <div class="container">
+        <div class="section-head">
+          <div class="uk-badge">
+            <span class="uk-badge__led" aria-hidden="true"></span>
+            <span>WORKFLOW</span>
+          </div>
+          <h2 class="section-title uk-twotone-h2" id="solution-heading">
+            <span class="uk-h2-strong">1 大核心目标 × 4 步工作流闭环。</span>
+            <span class="uk-h2-muted">以高召回率为核心，串联定制解析、记忆交互与一键核查。</span>
+          </h2>
+        </div>
+
+        <!-- Exact Unkey "WEB APPS | APIS | SERVICES | REALTIME" Solid-White-Active Mono Tab Bar -->
+        <div class="uk-mono-tabs" role="tablist" aria-label="四步工作流切换">
+          <button type="button" class="uk-mono-tab" role="tab" aria-selected="false" data-orb-tab="0">01 INGEST · 入库</button>
+          <button type="button" class="uk-mono-tab is-active" role="tab" aria-selected="true" data-orb-tab="1">02 RETRIEVAL · 检索</button>
+          <button type="button" class="uk-mono-tab" role="tab" aria-selected="false" data-orb-tab="2">03 MEMORY · 交互</button>
+          <button type="button" class="uk-mono-tab" role="tab" aria-selected="false" data-orb-tab="3">04 VERIFY · 核查</button>
+        </div>
+
+        <div class="uk-compute-divider" aria-hidden="true"></div>
+
+        <!-- Exact Unkey Left Two-Tone H3 + Right Vivid Cobalt-Framed Showcase Window -->
+        <div class="uk-compute-split">
+          <div class="uk-compute-copy" id="uk-solution-copy" aria-live="polite">
+            <div class="uk-compute-kicker mono" id="uk-sol-kicker">02 · CORE TARGET · Recall@10 → 95%</div>
+            <h3 class="uk-compute-h3">
+              <span class="uk-h3-strong" id="uk-sol-title">多路召回 + JEV 判断 + 重扩</span>
+              <span class="uk-h3-muted" id="uk-sol-sub">将建筑规范查询召回率推向 95% 实用线</span>
+            </h3>
+            <p class="uk-compute-desc" id="uk-sol-desc">
+              围绕真实建筑与城乡规划规范重构多路召回与星群重排通路，打破通用 RAG 79% 天花板，确保跨页附表、表底注与前置术语零遗漏。
+            </p>
+            <a class="uk-compute-link mono" id="uk-sol-link" href="#retrieval">查看技术实现 →</a>
+          </div>
+
+          <div class="uk-compute-visual">
+            <div class="orb-showcase" id="solution-orb-showcase" role="region" aria-label="方案设计四步交互展示">
+              <div class="orb-stage">
+                <div class="orb-hud" id="orb-hud" aria-live="polite">
+                  <div class="orb-hud__row">
+                    <span class="orb-hud__step mono" id="orb-hud-step">02</span>
+                    <span class="orb-hud__title" id="orb-hud-title">检索 · 核心</span>
+                    <span class="orb-hud__meta mono" id="orb-hud-meta">Recall@10 → 95%</span>
+                  </div>
+                  <p class="orb-hud__desc" id="orb-hud-desc">多路召回 + JEV 判断 + 重扩</p>
+                </div>
+
+                <canvas
+                  class="orb-canvas"
+                  id="solution-orb-canvas"
+                  aria-label="四个紧密相邻的纯黑白三维同心点阵球体：入库、检索、交互、人工审核，鼠标移过局部点亮并呼吸"
+                ></canvas>
+
+                <div class="orb-track" id="orb-track">
+                  <article class="orb-slot" data-orb-slot="0" data-active="false">
+                    <button type="button" class="orb-btn" data-orb-select="0" aria-label="01 入库：各类型文件清洗 · 表格复读与质检"></button>
+                  </article>
+                  <article class="orb-slot" data-orb-slot="1" data-active="true">
+                    <button type="button" class="orb-btn" data-orb-select="1" aria-label="02 检索：多路召回 + JEV 判断 + 重扩"></button>
+                  </article>
+                  <article class="orb-slot" data-orb-slot="2" data-active="false">
+                    <button type="button" class="orb-btn" data-orb-select="2" aria-label="03 交互：项目记忆库 · 可编辑图形化问答"></button>
+                  </article>
+                  <article class="orb-slot" data-orb-slot="3" data-active="false">
+                    <button type="button" class="orb-btn" data-orb-select="3" aria-label="04 人工审核：原文精确对照 · 原书页高亮核验"></button>
+                  </article>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         第 4 屏：工具实现 ① · 高精度入库（可交互流程图解 + QC 复读闭环 + 三路清晰产出）
+         ==================================================================== -->
+    <section class="section section--subtle uk-reveal" id="ingest" aria-labelledby="ingest-heading">
+      <div class="container">
+        <div class="section-head">
+          <div class="uk-badge">
+            <span class="uk-badge__led" aria-hidden="true"></span>
+            <span>INGEST · 99.24%</span>
+          </div>
+          <h2 class="section-title uk-twotone-h2" id="ingest-heading">
+            <span class="uk-h2-strong"><span class="mono accent-inline">99.24%</span> PDF 入库准确率是怎么做到的？</span>
+            <span class="uk-h2-muted">多轮表格复读与专项质检闸门，未通过自动打回重扫。</span>
+          </h2>
+        </div>
+
+        <!-- Horizontal Accordion Pipeline (Silky CSS Grid fr glide, locked height, zero text reflow) -->
+        <div class="ingest-diagram" id="ingest-diagram" role="region" aria-label="PDF 高精度入库流程图解">
+          <div class="ingest-h-accordion" id="ingest-accordion" data-active="0">
+            <!-- Card 01: Strip Watermark (Default Open, Full-Bleed Obsidian Card) -->
+            <article class="h-card h-card--dark" data-h-card="0" data-expanded="true">
+              <button
+                type="button"
+                class="h-card__trigger"
+                data-h-trigger="0"
+                aria-expanded="true"
+                aria-controls="h-card-body-0"
+              >
+                <span class="h-card__rail" aria-hidden="true">
+                  <span class="h-card__rail-top">
+                    <span class="h-card__num mono">01</span>
+                    <span class="h-card__rail-title">剥离水印</span>
+                  </span>
+                  <span class="h-card__icon"></span>
+                </span>
+                <span class="h-card__head">
+                  <span class="h-card__num mono">01</span>
+                  <span class="h-card__title">剥离水印</span>
+                </span>
+              </button>
+
+              <div class="h-card__body" id="h-card-body-0">
+                <div class="h-card__body-inner h-card__body-inner--flush">
+                <div class="wm-stage" id="wm-clean-stage" data-wm-phase="dirty" title="点击重播水印清理动画">
+                  <!-- Top-Right Monograph Index (exact reference "01 Scenario" position & ultra-thin style) -->
+                  <div class="mono-corner" aria-hidden="true">
+                    <span class="mono-corner__num">01</span>
+                    <span class="mono-corner__sub">De-Watermark</span>
+                  </div>
+
+                  <!-- Swiss Architectural Monograph Editorial Column -->
+                  <div class="wm-doc">
+                    <div class="mono-title">Vector &amp; Scan De-Watermark</div>
+                    <div class="mono-meta">
+                      <span>Optical Channel . Orthogonal Grid</span>
+                      <span class="mono-meta__tag">(de)noise</span>
+                      <span>GB 50016 + Municipal Standards</span>
+                    </div>
+
+                    <p class="mono-prose">
+                      Scanned building codes are overlaid with translucent <strong>diagonal watermarks</strong> that cut directly
+                      across <strong>1px table gridlines</strong> and dense <strong>fire-resistance decimals</strong>, causing conventional
+                      parsers to drop cells or fuse adjacent rows.
+                    </p>
+                    <p class="mono-prose">
+                      Each page is decomposed by angle, luminance, and stroke orthogonality—isolating the
+                      <strong>watermark layer</strong> character by character until only the <strong>clean specification</strong> and
+                      its <strong>structural skeleton</strong> remain intact.
+                    </p>
+
+                    <!-- Razor-Thin Orthogonal Dashed Structural Tree (direct homage to reference bottom diagram) -->
+                    <svg
+                      class="wm-tree-svg"
+                      viewBox="0 0 460 88"
+                      fill="none"
+                      xmlns="http://www.w3.org/2000/svg"
+                      role="img"
+                      aria-label="Clean document structural hierarchy after watermark removal"
+                    >
+                      <text x="236" y="11" fill="#A8A6A2" font-size="9.5" font-weight="500">Clean-page <tspan fill="#5E5D5A" font-weight="300">[0_noise]</tspan></text>
+                      <line x1="230" y1="15" x2="344" y2="15" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="0.9" stroke-dasharray="2 2.5"/>
+                      <line x1="230" y1="15" x2="230" y2="33" stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="0.9" stroke-dasharray="2 2"/>
+
+                      <!-- Main horizontal architectural rail -->
+                      <line x1="20" y1="33" x2="436" y2="33" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="0.8" stroke-dasharray="2 3"/>
+                      <line x1="92" y1="33" x2="368" y2="33" stroke="#FFFFFF" stroke-opacity="0.85" stroke-width="1"/>
+                      <line x1="92" y1="33" x2="92" y2="41" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="0.9"/>
+                      <line x1="230" y1="33" x2="230" y2="41" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="0.9"/>
+                      <line x1="368" y1="33" x2="368" y2="41" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="0.9"/>
+
+                      <!-- Tier 2 nodes -->
+                      <text x="92" y="51" text-anchor="middle" fill="#A8A6A2" font-size="9" font-weight="500">Clauses <tspan fill="#5E5D5A" font-weight="300">[5.5.17]</tspan></text>
+                      <text x="230" y="51" text-anchor="middle" fill="#FFFFFF" font-size="9" font-weight="500">Table Grid <tspan fill="#73716D" font-weight="300">[1px]</tspan></text>
+                      <text x="368" y="51" text-anchor="middle" fill="#A8A6A2" font-size="9" font-weight="500">Appendix <tspan fill="#5E5D5A" font-weight="300">[A.0.1]</tspan></text>
+
+                      <!-- Tier 3 lower rail -->
+                      <line x1="230" y1="56" x2="230" y2="66" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="0.9" stroke-dasharray="2 2"/>
+                      <line x1="128" y1="66" x2="332" y2="66" stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="0.9"/>
+                      <text x="150" y="79" text-anchor="middle" fill="#7C7A76" font-size="8.5">Zero-loss <tspan fill="#52514E">[grid]</tspan></text>
+                      <text x="230" y="79" text-anchor="middle" fill="#A8A6A2" font-size="8.5">Decimals <tspan fill="#5E5D5A">[1.25h]</tspan></text>
+                      <text x="312" y="79" text-anchor="middle" fill="#7C7A76" font-size="8.5">Footnotes <tspan fill="#52514E">[locked]</tspan></text>
+                    </svg>
+                  </div>
+
+                  <div class="mono-footer" aria-hidden="true">ArchCode RAG . Clean Ingest</div>
+
+                  <!-- Watermark Clutter Overlay (flickers & vanishes character-by-character) -->
+                  <div class="wm-overlay" id="wm-overlay" aria-hidden="true"></div>
+
+                  <!-- Razor-thin Sweep Hairline -->
+                  <div class="wm-scanline" id="wm-scanline" aria-hidden="true"></div>
+                </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Card 02: Extract TOC & Structural Split (Full-Bleed Obsidian Card, Zero Clutter) -->
+            <article class="h-card h-card--dark" data-h-card="1" data-expanded="false">
+              <button
+                type="button"
+                class="h-card__trigger"
+                data-h-trigger="1"
+                aria-expanded="false"
+                aria-controls="h-card-body-1"
+              >
+                <span class="h-card__rail" aria-hidden="true">
+                  <span class="h-card__rail-top">
+                    <span class="h-card__num mono">02</span>
+                    <span class="h-card__rail-title">拆目录 · 结构切分</span>
+                  </span>
+                  <span class="h-card__icon"></span>
+                </span>
+                <span class="h-card__head">
+                  <span class="h-card__num mono">02</span>
+                  <span class="h-card__title">拆目录 · 结构切分</span>
+                </span>
+              </button>
+
+              <div class="h-card__body" id="h-card-body-1" aria-hidden="true">
+                <div class="h-card__body-inner h-card__body-inner--flush">
+                <div class="proj-stage" id="toc-proj-stage" data-proj-state="chaos" title="点击重播结构投射动画">
+                  <canvas
+                    class="proj-canvas"
+                    id="toc-proj-canvas"
+                    aria-label="目录锚定与结构切分动态投射图：混乱文本块瞬间向外投射为有序条文星图，悬停节点查看条文编号"
+                  ></canvas>
+
+                  <div class="proj-tooltip mono" id="toc-proj-tooltip" hidden>
+                    <span class="proj-tooltip__code" id="toc-proj-code">A1-1-5</span>
+                  </div>
+                </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- Card 03: PaddleOCR <-> Quality Gate (Full-Bleed Obsidian Card: Scan -> Flag -> 2.5x Zoom -> Re-Scan) -->
+            <article class="h-card h-card--dark" data-h-card="2" data-expanded="false">
+              <button
+                type="button"
+                class="h-card__trigger"
+                data-h-trigger="2"
+                aria-expanded="false"
+                aria-controls="h-card-body-2"
+              >
+                <span class="h-card__rail" aria-hidden="true">
+                  <span class="h-card__rail-top">
+                    <span class="h-card__num mono">03</span>
+                    <span class="h-card__rail-title">PaddleOCR 扫描 ⇄ 质量闸门</span>
+                  </span>
+                  <span class="h-card__icon"></span>
+                </span>
+                <span class="h-card__head">
+                  <span class="h-card__num mono">03</span>
+                  <span class="h-card__title">PaddleOCR 扫描 ⇄ 质量闸门</span>
+                </span>
+              </button>
+
+              <div class="h-card__body" id="h-card-body-2" aria-hidden="true">
+                <div class="h-card__body-inner h-card__body-inner--flush">
+                <div class="gcam-stage" id="ocr-scan-stage" data-gphase="idle" title="点击重播白线网格扫描与放大拆分动画">
+                  <!-- Full-bleed Monochrome Swiss Grid Camera World (zero red lines — white gridlines themselves move & inspect) -->
+                  <div class="gcam-world" id="gcam-world">
+                    <!-- Living 1px White Architectural Gridlines (move while inspecting -> stall on fused rows -> pass smoothly) -->
+                    <div class="gcam-lines" aria-hidden="true">
+                      <span class="gcam-v gcam-v--1" style="left: 4%;"></span>
+                      <span class="gcam-v gcam-v--2" style="left: 27%;"></span>
+                      <span class="gcam-v gcam-v--3" style="left: 52%;"></span>
+                      <span class="gcam-v gcam-v--4" style="left: 77%;"></span>
+                      <span class="gcam-v gcam-v--5" style="left: 86.5%;"></span>
+                      <span class="gcam-v gcam-v--6" style="left: 96%;"></span>
+
+                      <span class="gcam-h gcam-h--1" style="top: 6%;"></span>
+                      <span class="gcam-h gcam-h--2" style="top: 25%;"></span>
+                      <span class="gcam-h gcam-h--3" style="top: 30%;"></span>
+                      <span class="gcam-h gcam-h--4" style="top: 43%;"></span>
+                      <span class="gcam-h gcam-h--5" style="top: 63%;"></span>
+                      <span class="gcam-h gcam-h--6" style="top: 84%;"></span>
+                      <span class="gcam-h gcam-h--7" style="top: 94%;"></span>
+                    </div>
+
+                    <!-- Top Row Metadata (snapped flush to top-left of grid intersections) -->
+                    <div class="gcam-cell" style="left: 4.6%; top: 7%;">
+                      <span>PADDLEOCR</span>
+                      <span>MULTI-PASS</span>
+                    </div>
+                    <div class="gcam-cell" style="left: 27.6%; top: 7%;">
+                      <span>GB 50016</span>
+                    </div>
+                    <div class="gcam-cell" style="left: 52.6%; top: 7%;">
+                      <span>GRID STUDY</span>
+                      <span>TABLE 5.1.2</span>
+                    </div>
+
+                    <!-- Double-Line Header Band -->
+                    <div class="gcam-band" style="left: 4.6%; top: 25.8%;">ELEMENT</div>
+                    <div class="gcam-band" style="left: 27.6%; top: 25.8%;">COVER (MM)</div>
+                    <div class="gcam-band" style="left: 52.6%; top: 25.8%;">FIRE RATING (H)</div>
+                    <div class="gcam-band gcam-band--dim" style="left: 77.6%; top: 25.8%;">RATIO</div>
+
+                    <!-- Left Column Label for Target Zone -->
+                    <div class="gcam-data" style="left: 4.6%; top: 45%;">PRESTRESSED SLAB</div>
+                    <div class="gcam-data gcam-data--muted" style="left: 4.6%; top: 50.5%;">CAST-IN-PLACE</div>
+                    <div class="gcam-data gcam-data--muted" style="left: 4.6%; top: 56%;">PRECAST SLAB</div>
+
+                    <!-- Iconic narrow double-rail micro-cell (12:8 homage) -->
+                    <div class="gcam-micro mono" style="left: 77%; top: 43%; width: 9.5%; height: 20%;" id="gcam-micro">1:3</div>
+
+                    <!-- Target Fused Multi-Row Zone (center 52%, 53% — stalls white gridlines, zooms 2.15x, flickers & splits into 3 clean rows!) -->
+                    <div class="gcam-zone" id="gcam-zone" style="left: 27%; top: 43%; width: 50%; height: 20%;">
+                      <span class="gcam-zone__tag mono" id="gcam-zone-tag">FUSED ROWS · STALLED</span>
+
+                      <!-- Initial jammed state: 3 rows of numbers fused together on one tangled line -->
+                      <div class="gcam-fused mono" id="gcam-fused">
+                        <span class="gcam-fused__col" id="gcam-fused-cover">20 10 15 MM</span>
+                        <span class="gcam-fused__col" id="gcam-fused-rating">1.25 0.70 1.00 H</span>
+                      </div>
+
+                      <!-- Repaired state: cleanly separated into 3 crisp aligned rows with 1px white gridlines -->
+                      <div class="gcam-split mono" id="gcam-split">
+                        <div class="gcam-split__row"><span>20 MM</span><span>1.25 H</span></div>
+                        <div class="gcam-split__row"><span>10 MM</span><span>0.70 H</span></div>
+                        <div class="gcam-split__row"><span>15 MM</span><span>1.00 H</span></div>
+                      </div>
+                    </div>
+
+                    <!-- Bottom-Right Uppercase Rules Block (generous clean clearance below table row) -->
+                    <p class="gcam-rules" style="left: 52.6%; top: 67.5%; width: 42.5%;">
+                      QC GATE INTERCEPTION RULES: BROKEN CLAUSE INDEX · LOW DENSITY (&lt;120 CHARS/P) · MISSING TABLES · FUSED MULTI-ROW DECIMALS · UNMERGED CONTINUATIONS · ORPHAN FOOTNOTES.
+                    </p>
+
+                    <!-- Bottom Row Anchors -->
+                    <div class="gcam-foot" style="left: 4.6%; top: 85%;" id="gcam-status">SCANNING</div>
+                    <div class="gcam-foot mono" style="left: 27.6%; top: 85%;">99.24%</div>
+                  </div>
+                </div>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- Single Stored Clause Anatomy: 4 Floating Halftone Dot-Matrix Logo Components -->
+          <div class="clause-anatomy" aria-label="最终入库的单条规范结构">
+            <div class="clause-anatomy__head">
+              <h3>最终入库的一条规范</h3>
+            </div>
+
+            <div class="clause-anatomy__grid">
+              <!-- Part 01: Hierarchy Path & Clause ID (Halftone Index Folder) -->
+              <div class="clause-part">
+                <div class="clause-part__graphic" aria-hidden="true">
+                  <svg class="halftone-svg" data-halftone="folder" viewBox="0 0 102 102" fill="currentColor"></svg>
+                </div>
+                <div class="clause-part__meta">
+                  <span class="clause-part__num mono">01</span>
+                  <h4>章节路径与条号</h4>
+                </div>
+              </div>
+
+              <!-- Part 02: Main Clause + Attached Commentary (Halftone Clause Document) -->
+              <div class="clause-part">
+                <div class="clause-part__graphic" aria-hidden="true">
+                  <svg class="halftone-svg" data-halftone="clause" viewBox="0 0 102 102" fill="currentColor"></svg>
+                </div>
+                <div class="clause-part__meta">
+                  <span class="clause-part__num mono">02</span>
+                  <h4>条文正文与说明</h4>
+                </div>
+              </div>
+
+              <!-- Part 03: Merged-Cell Table + Pinned Footnote (Halftone Matrix Table) -->
+              <div class="clause-part">
+                <div class="clause-part__graphic" aria-hidden="true">
+                  <svg class="halftone-svg" data-halftone="table" viewBox="0 0 102 102" fill="currentColor"></svg>
+                </div>
+                <div class="clause-part__meta">
+                  <span class="clause-part__num mono">03</span>
+                  <h4>结构化附表与表注</h4>
+                </div>
+              </div>
+
+              <!-- Part 04: Original PDF Page + Coordinate Reticle (Halftone Magnifier & Coordinates) -->
+              <div class="clause-part">
+                <div class="clause-part__graphic" aria-hidden="true">
+                  <svg class="halftone-svg" data-halftone="page" viewBox="0 0 102 102" fill="currentColor"></svg>
+                </div>
+                <div class="clause-part__meta">
+                  <span class="clause-part__num mono">04</span>
+                  <h4>原书页图与坐标</h4>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="uk-hatch-band" aria-hidden="true"></div>
+
+    <!-- ====================================================================
+         第 5 屏：高召回检索（统一纯黑画布连续动画：多路召回 → JEV 筛选 → 高分子项重扩）
+         ==================================================================== -->
+    <section class="section uk-reveal" id="retrieval" aria-labelledby="retrieval-heading">
+      <div class="container">
+        <div class="section-head">
+          <div class="uk-badge">
+            <span class="uk-badge__led" aria-hidden="true"></span>
+            <span>RETRIEVAL · 94.67%</span>
+          </div>
+          <h2 class="section-title uk-twotone-h2" id="retrieval-heading">
+            <span class="uk-h2-strong">三轮迭代提升至 <span class="mono accent-inline">94.67%</span> 召回率。</span>
+            <span class="uk-h2-muted">多路径大量召回、JEV 判断与高分子项重扩，白名单 0.0% 越界。</span>
+          </h2>
+        </div>
+
+        <div class="ret-stage-wrap" id="retrieval-stage" data-phase="0" role="region" aria-label="高召回检索全链路动态演示">
+          <div class="ret-dark-stage" id="ret-dark-stage">
+            <canvas
+              class="ret-canvas"
+              id="ret-pipeline-canvas"
+              aria-label="高召回检索三阶段全黑动态可视化：多路径并发召回、JEV 相关性筛留与高分子项重扩"
+            ></canvas>
+            <div class="ret-tooltip mono" id="ret-canvas-tooltip" hidden></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         第 6 屏：问题—条文强绑定回答 (1:1 Unkey Centered GATEWAY + White-Active Mono Tabs + 2-Col Bento Spec Inspector)
+         ==================================================================== -->
+    <section class="section section--subtle uk-reveal" id="workspace" aria-labelledby="workspace-heading">
+      <div class="container">
+        <div class="section-head uk-section-head--center">
+          <div class="uk-badge">
+            <span class="uk-badge__led" aria-hidden="true"></span>
+            <span>GROUNDED QA</span>
+          </div>
+          <h2 class="section-title uk-twotone-h2" id="workspace-heading">
+            <span class="uk-h2-strong">问题—条文强绑定回答。</span>
+            <span class="uk-h2-muted">一句结论自动拆解，每处关键点直链规范原文与原书页码。</span>
+          </h2>
+        </div>
+
+        <div class="uk-qa-bento" id="qa-bind-stage">
+          <div class="uk-qa-topbar">
+            <span class="uk-qa-prompt-tag mono">QUERY // GB 50016</span>
+            <h3 class="uk-qa-question">54m 住宅袋形走道疏散距离限值是多少？</h3>
+          </div>
+
+          <!-- Exact Unkey Solid-White-Active Segmented Sentence Bar -->
+          <div class="uk-mono-tabs uk-qa-tabs" role="tablist" aria-label="点击短句切换对应条文与原文对照">
+            <button type="button" class="uk-mono-tab is-active" role="tab" aria-selected="true" data-uk-clause="0">
+              <span class="uk-qa-tab-num">5.1.1</span>
+              <span>54m 住宅属二类高层，</span>
+            </button>
+            <button type="button" class="uk-mono-tab" role="tab" aria-selected="false" data-uk-clause="1">
+              <span class="uk-qa-tab-num">表 5.5.29</span>
+              <span>袋形走道限值 20m，</span>
+            </button>
+            <button type="button" class="uk-mono-tab" role="tab" aria-selected="false" data-uk-clause="2">
+              <span class="uk-qa-tab-num">注 3</span>
+              <span>全楼设自喷放宽 25% 至 25m。</span>
+            </button>
+          </div>
+
+          <!-- Exact Unkey 2-Column Bordered Bento Inspector (Left: Clause Logic | Right: Verbatim Spec Code Panel) -->
+          <div class="uk-qa-grid" id="uk-qa-inspector" aria-live="polite">
+            <div class="uk-qa-cell uk-qa-cell--left">
+              <span class="uk-qa-cell-label mono" id="uk-qa-meta">GB 50016 · P.38 · 建筑分类定性</span>
+              <div class="uk-qa-bignum mono" id="uk-qa-code">5.1.1</div>
+              <p class="uk-qa-lead" id="uk-qa-explain">
+                <strong>建筑分类定性。</strong>建筑高度 54m 落在「大于 27m 且不大于 54m」区间内，定性为二类高层住宅建筑，按高层住宅标准核定疏散距离。
+              </p>
+            </div>
+            <div class="uk-qa-cell uk-qa-cell--right">
+              <div class="uk-qa-spec-bar mono">
+                <span>VERBATIM CLAUSE · 100% 原文回源</span>
+                <span id="uk-qa-page">P.38</span>
+              </div>
+              <blockquote class="uk-qa-verbatim" id="uk-qa-quote">
+                5.1.1 <mark class="uk-lime-mark">建筑高度大于 27m，但不大于 54m 的住宅建筑为二类高层住宅建筑</mark>。
+              </blockquote>
+              <div class="uk-qa-foot mono">
+                <span>LOCAL CHECK: PASSED</span>
+                <span>0.0% HALLUCINATION</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         第 7 屏：可编辑图形化记忆树与项目记忆库
+         ==================================================================== -->
+    <section class="section uk-reveal" id="memory" aria-labelledby="memory-heading">
+      <div class="container">
+        <div class="section-head">
+          <div class="uk-badge">
+            <span class="uk-badge__led" aria-hidden="true"></span>
+            <span>MEMORY GRAPH</span>
+          </div>
+          <h2 class="section-title uk-twotone-h2" id="memory-heading">
+            <span class="uk-h2-strong">可编辑图形化记忆树与项目记忆库。</span>
+            <span class="uk-h2-muted">显式连线接入项目资料，按推导脉络分支追问，自由切换 BYOK 模型底座。</span>
+          </h2>
+        </div>
+
+        <div class="mem-dark-stage" id="mem-dark-stage" role="region" aria-label="规范丝线汇集与分阶段多对话分支拓扑动画">
+          <canvas
+            class="mem-canvas"
+            id="mem-pipeline-canvas"
+            aria-label="一堆规范先汇集到记忆打包节点，再在不同阶段依次分叉成多条独立对话分支的纯黑白拓扑动画"
+            title="点击重新播放汇集与分阶段分支动画"
+          ></canvas>
+          <div class="mem-tooltip mono" id="mem-canvas-tooltip" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         第 7 屏：评测验证（@5/@10/@20 指标 + 多方案折线图对比 + 可展开评测集说明）
+         ==================================================================== -->
+    <section class="section uk-reveal" id="benchmark" aria-labelledby="benchmark-heading">
+      <div class="container">
+        <div class="section-head uk-scale-head">
+          <div class="uk-scale-head__left">
+            <div class="uk-badge">
+              <span class="uk-badge__led" aria-hidden="true"></span>
+              <span>BENCHMARK · RECALL@10</span>
+            </div>
+            <h2 class="section-title" id="benchmark-heading">
+              多档位召回率实测对比，全面优于主流方案。
+            </h2>
+          </div>
+          <div class="uk-scale-head__right">
+            <p class="section-sub">
+              在专项建筑规范评测集上，对比 Recall@5、Recall@10 与 Recall@20 三档召回表现，验证入库与检索多轮迭代后的实际提升。
+            </p>
+            <button
+              type="button"
+              class="eval-inline-btn"
+              id="eval-toggle-btn"
+              aria-expanded="false"
+              aria-controls="eval-inline-panel"
+            >
+              <span>查看评测集构成</span>
+              <span class="eval-inline-btn__chev" aria-hidden="true">▾</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Expandable Eval Set Panel (toggled by small inline button after section intro) -->
+        <div class="eval-inline-panel" id="eval-inline-panel" hidden>
+          <div class="eval-method-bar">
+            <span class="mono eval-method-tag">出题方式</span>
+            <p>采用 <strong>20% 人工典型示例 + 80% AI 交叉验证出题</strong> 构建评测集，兼顾真实工程提问习惯与规模化覆盖。</p>
+          </div>
+
+          <ol class="eval-points-grid">
+            <li class="eval-point">
+              <span class="eval-point__idx mono">01 · 综合多问</span>
+              <h4>多个提问，涉及多方面</h4>
+              <p>需要精准找出相关条文，综合多方面约束条件给出准确判断并回答。</p>
+            </li>
+            <li class="eval-point">
+              <span class="eval-point__idx mono">02 · 开放条目搜索</span>
+              <h4>单个开放性提问</h4>
+              <p>类似条目搜索场景，需要把符合条件的详细条目完整列出，不能遗漏。</p>
+            </li>
+            <li class="eval-point">
+              <span class="eval-point__idx mono">03 · 困难点 1</span>
+              <h4>复杂表格的解析和判断</h4>
+              <p>考察多级表头、合并单元格、跨页附表与表底注的准确提取与条件判断。</p>
+            </li>
+            <li class="eval-point">
+              <span class="eval-point__idx mono">04 · 困难点 2</span>
+              <h4>规范中图示的理解能力</h4>
+              <p>考察规范里无法直接表格化的示意图、构造图示等视觉信息的理解与还原。</p>
+            </li>
+          </ol>
+        </div>
+
+        <!-- Row 1: Recall@5 / Recall@10 / Recall@20 KPI Strip -->
+        <dl class="recall-kpis" aria-label="ArchCode RAG 各档位召回率">
+          <div class="recall-kpi">
+            <dt class="mono">Recall@5</dt>
+            <dd class="mono">88.9<small>%</small></dd>
+            <span class="recall-kpi__note">前 5 条命中率</span>
+          </div>
+          <div class="recall-kpi recall-kpi--primary">
+            <dt class="mono">Recall@10</dt>
+            <dd class="mono">94.3<small>%</small></dd>
+            <span class="recall-kpi__note">核心优化目标档位</span>
+          </div>
+          <div class="recall-kpi">
+            <dt class="mono">Recall@20</dt>
+            <dd class="mono">99.3<small>%</small></dd>
+            <span class="recall-kpi__note">前 20 条近乎全覆盖</span>
+          </div>
+        </dl>
+
+        <!-- Row 2: Editorial Dot Plot with Giant Dynamic Backdrop Number & Molten Orange Grain Dots -->
+        <div class="chart-card" role="region" aria-label="各方案 Recall@5、Recall@10、Recall@20 点阵对比图">
+          <div class="chart-card__head">
+            <div class="dotplot-status" aria-live="polite">
+              <span class="dotplot-status__orb" id="dotplot-status-orb" aria-hidden="true"></span>
+              <h3 class="chart-card__title" id="dotplot-active-name">ArchCode RAG</h3>
+            </div>
+            <div class="chart-legend" id="benchmark-legend" role="group" aria-label="选择对比路径"></div>
+          </div>
+
+          <div class="dotplot-stage" id="benchmark-dotplot">
+            <!-- Fine architectural vertical gridlines (10 equal columns -> exact 20%, 50%, 80% axis alignment) -->
+            <div class="dotplot-grid" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span>
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+
+            <!-- Highlighted vertical axis lines aligned dead-center through Recall@5 (20%), @10 (50%), @20 (80%) -->
+            <div class="dotplot-vaxes" aria-hidden="true">
+              <span style="left: 20%;"></span>
+              <span style="left: 50%;"></span>
+              <span style="left: 80%;"></span>
+            </div>
+
+            <!-- Giant Editorial Backdrop Number (fills stage edge-to-edge, updates dynamically) -->
+            <div class="dotplot-backdrop-num" aria-hidden="true">
+              <span class="dotplot-backdrop-num__text" id="dotplot-backdrop-num">94.3%</span>
+            </div>
+
+            <!-- Y-axis aligned markers + subtle horizontal hairline gridlines -->
+            <div class="dotplot-yaxis" aria-hidden="true">
+              <div class="dotplot-ytick" style="top: 18%;"><span>100%</span></div>
+              <div class="dotplot-ytick" style="top: 42.6667%;"><span>80%</span></div>
+              <div class="dotplot-ytick" style="top: 67.3333%;"><span>60%</span></div>
+              <div class="dotplot-ytick" style="top: 92%;"><span>40%</span></div>
+            </div>
+            <div class="dotplot-ceiling" aria-hidden="true">
+              <span class="mono">现有 RAG 最高上限 79%</span>
+            </div>
+
+            <!-- Dots Layer (Rendered by JS — dots only, strictly centered on 20% / 50% / 80% axes) -->
+            <div class="dotplot-dots" id="dotplot-dots"></div>
+
+            <!-- Precision bottom ruler ticks & 3 Recall@K columns aligned to exact 20% / 50% / 80% -->
+            <div class="dotplot-ruler" aria-hidden="true">
+              <i class="dotplot-ruler__major" style="left: 20%;"></i>
+              <i class="dotplot-ruler__major" style="left: 50%;"></i>
+              <i class="dotplot-ruler__major" style="left: 80%;"></i>
+            </div>
+            <div class="dotplot-xaxis mono" aria-hidden="true">
+              <span style="left: 20%;">Recall@5</span>
+              <span style="left: 50%;">Recall@10</span>
+              <span style="left: 80%;">Recall@20</span>
+            </div>
+
+            <div class="chart-tooltip" id="chart-tooltip" hidden></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         第 8 屏：人工核查提效（入库建坐标 → 返回带坐标 → 原版扫描截图自动高亮）
+         ==================================================================== -->
+    <section class="section section--subtle uk-reveal" id="trust" aria-labelledby="trust-heading">
+      <div class="container">
+        <div class="section-head">
+          <div class="uk-badge">
+            <span class="uk-badge__led" aria-hidden="true"></span>
+            <span>VERIFICATION · 100%</span>
+          </div>
+          <h2 class="section-title uk-twotone-h2" id="trust-heading">
+            <span class="uk-h2-strong">入库即建文档坐标。</span>
+            <span class="uk-h2-muted">返回结果自动高亮原图扫描页，一眼核查原汁原味的规范原文。</span>
+          </h2>
+        </div>
+
+        <div class="coord-stage" id="verify-stage" role="region" aria-label="从问题出发命中条文、每条返回源自原规范库的页面坐标并自动框选高亮规范原文的黑白动态演示">
+          <canvas
+            class="coord-canvas"
+            id="verify-coord-canvas"
+            aria-label="瑞士极简黑白四列网格动画：从问题节点放射命中三条规范条文，每条条文返回源自原规范库的页面坐标，并精准投射框选高亮剥离水印样式的规范原文"
+          ></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 收尾 CTA (Exact Unkey unkey-s10 Film-Grain Volumetric Beam Panel) -->
+    <section class="closing-cta uk-reveal" aria-labelledby="closing-heading">
+      <canvas class="uk-closing-beam-canvas" id="closing-beam-canvas" aria-hidden="true"></canvas>
+      <div class="container">
+        <h2 class="closing-cta__statement" id="closing-heading">
+          <span class="grad-text">ArchCode RAG</span><br />
+          为 <span class="grad-text">高精度建筑规范查询</span> 而生，让每一条依据 <span class="grad-text">随时可核查</span>！
+        </h2>
+        <button type="button" class="btn btn--primary" data-open-dialog="demo-dialog">
+          开启交互式三联演示
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer__bar">
+      <button type="button" class="contact-link" data-open-dialog="contact-dialog">Contact me</button>
+    </div>
+  </footer>
+
+  <!-- Native <dialog>: Full Interactive Demo Walkthrough -->
+  <dialog id="demo-dialog" class="modal-dialog" closedby="any" aria-labelledby="demo-dialog-title">
+    <div class="modal-dialog__head">
+      <h2 id="demo-dialog-title">ArchCode RAG · 三联窗口实机演示</h2>
+      <form method="dialog">
+        <button type="submit" class="btn btn--secondary btn--sm" aria-label="关闭演示窗口">关闭 ×</button>
+      </form>
+    </div>
+    <div class="modal-dialog__body">
+      <div class="demo-iframe-box" style="margin-bottom:16px;">
+        <iframe
+          id="modal-demo-frame"
+          src="../demo/index.html?embed"
+          title="全屏交互演示：从新建提问卡到核对原规范 PDF 高亮页"
+          loading="lazy"
+        ></iframe>
+      </div>
+      <div class="modal-step-bar" id="modal-step-controls">
+        <button type="button" class="btn btn--secondary btn--sm" data-modal-time="1.70">01 新建提问卡</button>
+        <button type="button" class="btn btn--secondary btn--sm" data-modal-time="3.62">02 输入问题</button>
+        <button type="button" class="btn btn--secondary btn--sm" data-modal-time="5.74">03 白名单检索</button>
+        <button type="button" class="btn btn--secondary btn--sm" data-modal-time="8.62">04 生成表(2-1)解答</button>
+        <button type="button" class="btn btn--secondary btn--sm" data-modal-time="10.20">05 打开原页</button>
+        <button type="button" class="btn btn--primary btn--sm" data-modal-time="13.80">06 高亮 90% 限值</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Contact Dialog -->
+  <dialog id="contact-dialog" class="modal-dialog" closedby="any" aria-labelledby="contact-dialog-title" style="max-width:440px;">
+    <div class="modal-dialog__head">
+      <h2 id="contact-dialog-title">Contact me</h2>
+      <form method="dialog">
+        <button type="submit" class="btn btn--secondary btn--sm" aria-label="关闭联系窗口">×</button>
+      </form>
+    </div>
+    <div class="modal-dialog__body">
+      <p style="margin:0 0 14px;font-size:14.5px;color:var(--ink-secondary);line-height:1.65;">
+        欢迎交流 ArchCode RAG 的技术实现、建筑规范评测数据或产品合作。
+      </p>
+      <div style="display:grid;gap:10px;font-size:14px;">
+        <div style="padding:12px 14px;border-radius:10px;background:var(--bg-subtle);border:1px solid var(--border-subtle);">
+          <strong style="display:block;margin-bottom:2px;">Author</strong>
+          <span style="color:var(--ink-secondary);">Miles Zhang · Independent Developer &amp; Designer</span>
+        </div>
+        <a class="btn btn--primary" href="../miles/index.html">访问个人主页 / 作品集 ↗</a>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Mobile Nav Drawer Dialog -->
+  <dialog id="mobile-nav-dialog" class="modal-dialog" closedby="any" aria-labelledby="mobile-nav-title" style="max-width:340px;">
+    <div class="modal-dialog__head">
+      <h2 id="mobile-nav-title">页面目录</h2>
+      <form method="dialog">
+        <button type="submit" class="btn btn--secondary btn--sm" aria-label="关闭导航菜单">×</button>
+      </form>
+    </div>
+    <div class="modal-dialog__body">
+      <ul class="mobile-nav-list">
+        <li><a class="site-nav__link" href="#ingest" data-close-mobile>开发流程</a></li>
+        <li><button type="button" class="site-nav__link" data-open-dialog="contact-dialog" data-close-mobile>关于我</button></li>
+        <li><a class="site-nav__link" href="https://github.com/lalala625k-ops" target="_blank" rel="noopener" data-close-mobile>GITHUB ↗</a></li>
+      </ul>
+    </div>
+  </dialog>
+
+  <script type="module" src="./app.js?v=20261223u9"></script>
+</body>
+</html>
